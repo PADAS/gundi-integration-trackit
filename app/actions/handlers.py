@@ -9,6 +9,7 @@ import httpx
 import app.actions.client as client
 
 from app.actions.configurations import (
+    DEFAULT_SUBJECT_TYPE,
     AuthenticateConfig,
     PullObservationsConfig,
     get_auth_config,
@@ -84,7 +85,7 @@ def parse_watermark(stored: str) -> Optional[datetime]:
         return None
 
 
-def transform(vehicle: client.TrackitVehicle, recorded_at: datetime) -> dict:
+def transform(vehicle: client.TrackitVehicle, recorded_at: datetime, subject_type: str = DEFAULT_SUBJECT_TYPE) -> dict:
     additional = vehicle.dict(
         exclude_none=True,
         exclude={"imei", "latitude", "longitude", "gps_actual_time"},
@@ -93,7 +94,7 @@ def transform(vehicle: client.TrackitVehicle, recorded_at: datetime) -> dict:
         "source": vehicle.imei,
         "source_name": vehicle.vehicle_name or vehicle.imei,
         "type": "tracking-device",
-        "subject_type": "vehicle",
+        "subject_type": subject_type,
         "recorded_at": recorded_at,
         "location": {
             "lat": vehicle.latitude,
@@ -191,7 +192,7 @@ async def action_pull_observations(integration, action_config: PullObservationsC
             )
             continue
 
-        new_items.append((transform(vehicle, recorded_at), vehicle.gps_actual_time.isoformat()))
+        new_items.append((transform(vehicle, recorded_at, subject_type=action_config.subject_type), vehicle.gps_actual_time.isoformat()))
 
     result = {
         "observations_extracted": 0,

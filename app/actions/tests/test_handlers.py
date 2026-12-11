@@ -286,3 +286,26 @@ async def test_action_pull_observations_saves_state_per_batch(
         state={"latest_gps_time": "2026-07-21T09:31:31"},
         source_id="353742376164273",
     )
+
+
+@pytest.mark.parametrize("configured, expected", [(None, "vehicle"), ("", "vehicle"), ("  truck ", "truck")])
+def test_pull_config_subject_type_defaults_to_vehicle(configured, expected):
+    data = {} if configured is None else {"subject_type": configured}
+
+    assert PullObservationsConfig.parse_obj(data).subject_type == expected
+
+
+@pytest.mark.asyncio
+async def test_action_pull_observations_sends_the_configured_subject_type(mock_integration, mock_pull_dependencies):
+    config = PullObservationsConfig(company_names="Chewore", subject_type="truck")
+
+    await handlers.action_pull_observations(mock_integration, config)
+
+    observations = mock_pull_dependencies["send_observations"].await_args.kwargs["observations"]
+    assert [o["subject_type"] for o in observations] == ["truck"]
+
+
+def test_type_description_defaults_to_the_portal_text():
+    from app import settings
+
+    assert settings.INTEGRATION_TYPE_DESCRIPTION == "Device locations from TrackIt GPS trackers."
