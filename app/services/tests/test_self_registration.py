@@ -790,3 +790,33 @@ async def test_crontab_schedule_decorator(
         tz_offset=0
     )
     assert action_pull_observations.crontab_schedule == expected_schedule
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "configured,expected",
+    [
+        ("Device locations from TrackIt GPS trackers.", "Device locations from TrackIt GPS trackers."),
+        ("A custom description", "A custom description"),
+        ("", "Default type for integrations with X Tracker"),
+        (None, "Default type for integrations with X Tracker"),
+    ],
+)
+async def test_register_integration_sends_type_description_setting(
+    mocker,
+    mock_gundi_client_v2,
+    mock_action_handlers,
+    mock_get_webhook_handler_for_fixed_json_payload,
+    configured,
+    expected,
+):
+    mocker.patch("app.services.self_registration.INTEGRATION_TYPE_DESCRIPTION", configured)
+    mocker.patch("app.services.self_registration.INTEGRATION_TYPE_SLUG", "x_tracker")
+    mocker.patch("app.services.self_registration.action_handlers", mock_action_handlers)
+    mocker.patch(
+        "app.services.self_registration.get_webhook_handler",
+        mock_get_webhook_handler_for_fixed_json_payload,
+    )
+    await register_integration_in_gundi(gundi_client=mock_gundi_client_v2)
+    data = mock_gundi_client_v2.register_integration_type.call_args.args[0]
+    assert data["description"] == expected
