@@ -68,6 +68,10 @@ class AuthenticateConfig(AuthActionConfiguration, ExecutableActionMixin):
         title = "Authentication"
 
 
+# The subject type TrackIt positions have always carried.
+DEFAULT_SUBJECT_TYPE = "vehicle"
+
+
 class PullObservationsConfig(PullActionConfiguration):
     # Not a destination-only integration type, so the pause toggle is hidden
     run_on_schedule: bool = FieldWithUIOptions(
@@ -98,6 +102,14 @@ class PullObservationsConfig(PullActionConfiguration):
         description="UTC offset (in hours) of the timestamps reported by the TrackIt platform. Examples: 0, -2, +3, +5:30",
         regex=UTC_OFFSET_REGEX.pattern,
     )
+    subject_type: str = FieldWithUIOptions(
+        DEFAULT_SUBJECT_TYPE,
+        title="Subject type",
+        description=(
+            "The EarthRanger subject type given to vehicles seen for the first time, for example car "
+            "or truck. Defaults to vehicle. Vehicles already in EarthRanger keep their type."
+        ),
+    )
 
     ui_global_options: GlobalUISchemaOptions = GlobalUISchemaOptions(
         order=[
@@ -105,6 +117,7 @@ class PullObservationsConfig(PullActionConfiguration):
             "imei_nos",
             "project_id",
             "gps_utc_offset",
+            "subject_type",
             "run_on_schedule",
         ],
     )
@@ -116,6 +129,12 @@ class PullObservationsConfig(PullActionConfiguration):
     def _validate_utc_offset(cls, v):
         utc_offset_to_tzinfo(v)
         return v
+
+    @pydantic.validator("subject_type", pre=True)
+    def _blank_subject_type_is_the_default(cls, value):
+        if isinstance(value, str):
+            value = value.strip()
+        return value or DEFAULT_SUBJECT_TYPE
 
 
 def get_auth_config(integration):
